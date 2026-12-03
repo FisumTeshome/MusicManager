@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: music_manager
+      POSTGRES_USER: music_manager
+      POSTGRES_PASSWORD: music_manager
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U music_manager -d music_manager"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - music_manager_pg:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    profiles: [mongo]
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - music_manager_mongo:/data/db
+
+volumes:
+  music_manager_pg:
+  music_manager_mongo:

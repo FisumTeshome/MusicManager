@@ -1,79 +1,56 @@
-# MusicManager — Target Architecture
+# MusicManager — Architecture
 
-## Phase plan
-
-1. **Inspect and document** — completed in `/docs/CURRENT_STATE.md`.
-2. **Monorepo and shared package** — npm/pnpm workspaces, strict TypeScript, shared types, Zod schemas, API client, player core, tokens, and tooling.
-3. **Database layer** — Postgres by default with Prisma/Drizzle, Mongo compatibility, repository interfaces, migrations, contract tests, and legacy Mongo migration.
-4. **Authentication** — registration/login, refresh rotation, web cookies, mobile secure storage, ownership checks, and security middleware.
-5. **Storage and upload** — LocalDisk/S3-compatible adapters, presigned uploads, magic-byte validation, metadata extraction, cover art, and streaming range support.
-6. **Domain APIs** — albums, playlists, favorites, history, statistics, player state, Swagger documentation, and deprecated legacy routes.
-7. **Framework-independent player** — unit-tested queue/context/repeat/shuffle rules and thin web/mobile state adapters.
-8. **Web application** — Vite, Tailwind, shadcn/ui, TanStack Query, browser audio, responsive player, themes, and core pages.
-9. **Mobile application** — Expo Router, shared API types, secure auth, tabs, native player, and upload support.
-10. **Polish and testing** — accessibility, animations, loading/error/empty states, unit/component/API/E2E tests.
-11. **Deployment and documentation** — Docker, CI, provider setup, migration runbook, screenshots, README, and live/demo data.
-
-## Monorepo
+## Monorepo Layout (npm workspaces)
 
 ```text
-/server                 Express TypeScript API
-/web                    Vite React application
-/mobile                 Expo React Native application
-/packages/shared        Types, Zod schemas, API client, player-core, design tokens
-/docs                   Architecture and operating documentation
+/
+├── packages/shared      # Dual ESM+CJS shared library: types, Zod schemas, API client, player-core, Zustand adapter, design tokens
+├── server               # TypeScript Express API (/api/v1 + deprecated /api/*), Prisma (Postgres) + Mongoose (Mongo), LocalDisk + S3 storage
+├── web                  # Vite + React 18 + TypeScript + TanStack Query + Tailwind CSS + Radix/shadcn UI + Framer Motion + Playwright E2E
+├── mobile               # React Native + Expo SDK 54 + Expo Router + expo-audio + expo-secure-store + EAS profiles
+├── client               # Legacy Create React App frontend (preserved intact)
+├── docs                 # CURRENT_STATE.md, ARCHITECTURE.md, ASSUMPTIONS.md, DEPLOYMENT.md, screenshots/
+└── docker-compose.yml   # Local PostgreSQL 16 (and optional MongoDB 7 profile)
 ```
 
-The repository will use npm workspaces initially for low setup complexity unless pnpm becomes necessary for native tooling.
+## System Data Flow
 
-## Data architecture
+```mermaid
+flowchart LR
+  Web["Web App (Vite + React 18)"] -->|JWT + HttpOnly Refresh Cookie| API["Express TypeScript API (/api/v1)"]
+  Mobile["Mobile App (Expo React Native)"] -->|JWT + SecureStore Refresh Token| API
+  Web -->|Direct Presigned PUT + Range GET| Storage["Object Storage (LocalDisk / Cloudflare R2)"]
+  Mobile -->|Direct Presigned PUT + Range GET| Storage
+  API --> Repos["Repository Interfaces"]
+  Repos -->|DB_PROVIDER=postgres| PG["PostgreSQL 16 (Prisma + pg_trgm)"]
+  Repos -->|DB_PROVIDER=mongo| Mongo["MongoDB (Mongoose)"]
+  API --> Storage
+  Shared["@music-manager/shared\n(player-core, schemas, tokens, API client)"] -.-> Web
+  Shared -.-> Mobile
+  Shared -.-> API
+```
 
-Postgres is the default database and Mongo remains a selectable adapter. A service layer depends on repository interfaces rather than Prisma or Mongoose models:
+## Key Architectural Pillars
 
-- `UserRepo`
-- `SongRepo`
-- `AlbumRepo`
-- `PlaylistRepo`
-- `FavoriteRepo`
-- `HistoryRepo`
-- `PlayerStateRepo`
-- `RefreshTokenRepo`
+### 1. Repository Pattern & Dual-DB Parity
+All route handlers and services interact solely with typed interfaces in `server/src/database/repositories.ts`:
+- `UserRepo`, `SongRepo`, `AlbumRepo`, `PlaylistRepo`, `FavoriteRepo`, `HistoryRepo`, `RefreshTokenRepo`, `PlayerStateRepo`.
+- `DB_PROVIDER=postgres` (default) selects `createPostgresRepositories()` backed by Prisma + `pg_trgm` GIN indexes.
+- `DB_PROVIDER=mongo` selects `createMongoRepositories()` backed by Mongoose in `music_*` collections (keeping legacy `songs` untouched).
+- Both adapters are verified against one shared contract test suite (`server/src/database/repository-contract.test.ts`).
 
-`DB_PROVIDER=postgres|mongo`, defaulting to `postgres`. A shared repository contract suite runs against both implementations. Every repository mutation receives or validates the authenticated user ID.
+### 2. Framework-Independent `player-core`
+Implemented as pure functions in `packages/shared/src/player-core/` with a thin `zustand/vanilla` adapter (`createPlayerStore`):
+- Enforces strict context-owned queues (`album`, `playlist`, `library`, `favorites`, `search`).
+- Browsing or editing other collections never touches playback.
+- Shuffle creates a non-repeating permutation starting at the current track and restores original order cleanly when toggled off.
+- Editing the active queue (add, remove, reorder, delete current) updates live playback cleanly without interrupting the active track.
+- Now-playing highlighting requires matching **both** `context` and `trackId`.
+- Persists and restores paused across `localStorage`, `AsyncStorage`, and `/api/v1/player-state`.
 
-Postgres entities include users, albums, songs, playlists, playlist_songs, favorites, play_history, refresh_tokens, and player_state. Song ownership is represented by `user_id`; album and playlist ownership follow the same rule. Pagination and search filters are repository-supported rather than client-side.
-
-## API architecture
-
-Routes will be versioned at `/api/v1` and Swagger is exposed at `/api/docs`. Legacy `/api/*` routes remain temporarily and are marked deprecated.
-
-The API will use:
-
-- Zod request validation.
-- A consistent JSON error envelope.
-- Helmet, CORS allowlists, JSON limits, and request logging.
-- Auth-specific rate limits and refresh-token rotation.
-- Short-lived access JWTs and rotating refresh tokens.
-- HTTP range support for authenticated or public media streaming.
-- Cursor/page pagination with explicit `page`, `limit`, `sort`, `q`, and `flavour` parameters.
-- Ownership middleware on mutations.
-
-A direct-to-storage upload flow signs an object key and URL in the API, validates it after upload or by a registration step, extracts metadata, and then registers the song.
-
-## Web architecture
-
-Vite will replace Create React App. TanStack Query will own server state; Redux/Saga will be removed rather than kept for song state. A thin Zustand or Redux Toolkit adapter will wrap framework-independent player-core logic.
-
-The app shell owns one persistent `HTMLAudioElement`, so route changes cannot stop playback. TanStack Query invalidation will update relevant library and playlist views.
-
-## Mobile architecture
-
-Expo Router provides tabs and native detail routes. Zustand or Redux Toolkit will use the same player-core package and a platform adapter. `react-native-track-player` will require an Expo development/EAS build. Expo Secure Store will hold refresh credentials.
-
-## Storage architecture
-
-A storage adapter exposes upload, download/stream, delete, and optional cover operations. The default development adapter is LocalDisk. Production storage will prefer Cloudflare R2 or another S3-compatible provider. Free-tier and implementation limits are documented rather than assumed.
-
-## Legacy migration
-
-A one-time script will read existing MongoDB `Song` documents, seed a demo owner, create album records from album strings, map legacy genres to shared `Flavour` values, and insert Postgres songs. Unknown genres map to `new_music`. The script will be idempotent, reported, and will not delete MongoDB data.
+### 3. Direct-to-Storage Upload & Range Streaming
+1. Client requests `/api/v1/uploads/presign` (validated against MIME allowlist & 25 MB audio / 5 MB cover limits).
+2. Client uploads directly via `PUT` to the presigned URL (R2/S3 in production; HMAC-signed `/api/v1/uploads/direct/:token` in dev) with a real progress bar.
+3. Server validates magic bytes, parses ID3 tags, duration, and embedded cover art via `music-metadata` (`/api/v1/uploads/extract-metadata`), and uploads embedded cover art automatically.
+4. Playback streams with `Accept-Ranges: bytes` and HTTP `206 Partial Content` seeking support.
+5. Deleting a song deletes both database records and storage objects (`audioKey` and `coverKey`).

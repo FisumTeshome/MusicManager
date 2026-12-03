@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Flavour {
+  religious_melody
+  cultural
+  abroad
+  new_music
+  oldies
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  displayName   String         @map("display_name")
+  passwordHash  String         @map("password_hash")
+  avatarUrl     String?        @map("avatar_url")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  songs         Song[]
+  albums        Album[]
+  playlists     Playlist[]
+  favorites     Favorite[]
+  history       PlayHistory[]
+  refreshTokens RefreshToken[]
+  playerState   PlayerState?
+
+  @@index([email])
+  @@map("users")
+}
+
+model Album {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  title     String
+  coverUrl  String?  @map("cover_url")
+  coverKey  String?  @map("cover_key")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs     Song[]
+
+  @@index([userId])
+  @@map("albums")
+}
+
+model Song {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  title         String
+  artist        String
+  albumId       String?        @map("album_id") @db.Uuid
+  albumPosition Int?           @map("album_position")
+  flavour       Flavour
+  durationSec   Int            @map("duration_sec")
+  audioUrl      String         @map("audio_url")
+  audioKey      String         @map("audio_key")
+  coverUrl      String?        @map("cover_url")
+  coverKey      String?        @map("cover_key")
+  fileSize      Int            @map("file_size")
+  mimeType      String         @map("mime_type")
+  playCount     Int            @default(0) @map("play_count")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  album         Album?         @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  playlistSongs PlaylistSong[]
+  favorites     Favorite[]
+  history       PlayHistory[]
+
+  @@index([userId])
+  @@index([flavour])
+  @@index([albumId])
+  @@index([title])
+  @@index([artist])
+  @@map("songs")
+}
+
+model Playlist {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  name        String
+  description String?
+  coverUrl    String?        @map("cover_url")
+  coverKey    String?        @map("cover_key")
+  isPublic    Boolean        @default(false) @map("is_public")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs       PlaylistSong[]
+
+  @@index([userId])
+  @@map("playlists")
+}
+
+model PlaylistSong {
+  playlistId String   @map("playlist_id") @db.Uuid
+  songId     String   @map("song_id") @db.Uuid
+  position   Int
+  addedAt    DateTime @default(now()) @map("added_at")
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  song       Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, songId])
+  @@unique([playlistId, position])
+  @@index([songId])
+  @@map("playlist_songs")
+}
+
+model Favorite {
+  userId    String   @map("user_id") @db.Uuid
+  songId    String   @map("song_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+  @@index([songId])
+  @@map("favorites")
+}
+
+model PlayHistory {
+  id       String   @id @default(uuid()) @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  songId   String   @map("song_id") @db.Uuid
+  playedAt DateTime @default(now()) @map("played_at")
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song     Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@index([userId, playedAt])
+  @@index([songId])
+  @@map("play_history")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  expiresAt         DateTime  @map("expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at")
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PlayerState {
+  userId       String   @id @map("user_id") @db.Uuid
+  contextType  String   @map("context_type")
+  contextId    String?  @map("context_id")
+  queueIds     Json     @map("queue_ids")
+  currentIndex Int      @map("current_index")
+  position     Float
+  shuffle      Boolean  @default(false)
+  repeat       String   @default("off")
+  volume       Float    @default(1)
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("player_state")
+}
