@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --surface-hover: #e2e8f0;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #16a34a;
+  --accent-hover: #15803d;
+  --accent-fg: #ffffff;
+  --danger: #dc2626;
+}
+
+.dark {
+  --bg: #09090b;
+  --surface: #121216;
+  --surface-elevated: #18181d;
+  --surface-hover: #24242b;
+  --fg: #fafafa;
+  --muted: #a1a1aa;
+  --border: #27272f;
+  --accent: #1ed760;
+  --accent-hover: #1fdf64;
+  --accent-fg: #052e16;
+  --danger: #f87171;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.45);
+}
+
+/* Accessible focus rings */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

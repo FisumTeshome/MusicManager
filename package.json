@@ -1,5 +1,40 @@
 {
-  "dependencies": {
+  "name": "music-manager",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web",
+    "mobile",
+    "packages/shared",
+    "client"
+  ],
+  "scripts": {
+    "shared:build": "npm run build -w @music-manager/shared",
+    "shared:test": "npm run test -w @music-manager/shared",
+    "shared:typecheck": "npm run typecheck -w @music-manager/shared",
+    "server:dev": "npm run dev -w server",
+    "server:build": "npm run build -w server",
+    "server:typecheck": "npm run typecheck -w server",
+    "server:test": "npm run test -w server",
+    "web:dev": "npm run dev -w @music-manager/web",
+    "web:build": "npm run build -w @music-manager/web",
+    "web:typecheck": "npm run typecheck -w @music-manager/web",
+    "web:test": "npm run test -w @music-manager/web",
+    "mobile:start": "npm run start -w @music-manager/mobile",
+    "mobile:start:go": "npm run start:go -w @music-manager/mobile",
+    "mobile:typecheck": "npm run typecheck -w @music-manager/mobile",
+    "mobile:test": "npm run test -w @music-manager/mobile",
+    "lint": "eslint .",
+    "typecheck": "npm run shared:typecheck && npm run server:typecheck && npm run web:typecheck && npm run mobile:typecheck",
+    "test": "npm run shared:test && npm run server:test && npm run web:test && npm run mobile:test",
+    "build": "npm run shared:build && npm run server:build && npm run web:build",
+    "check": "npm run shared:typecheck && npm run shared:test && npm run server:typecheck && npm run server:test"
+  },
+  "overrides": {
+    "@types/express-serve-static-core": "4.19.6"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
     "gh-pages": "^6.2.0"
   }
 }

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: music_manager
+          POSTGRES_USER: music_manager
+          POSTGRES_PASSWORD: music_manager
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U music_manager -d music_manager"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://music_manager:music_manager@localhost:5432/music_manager
+      JWT_ACCESS_SECRET: ci-test-access-secret-minimum-32-characters-long
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-minimum-32-characters-long
+      NODE_ENV: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build and test shared package
+        run: |
+          npm run typecheck -w @music-manager/shared
+          npm run build -w @music-manager/shared
+          npm run test -w @music-manager/shared
+
+      - name: Generate Prisma client and apply migrations
+        run: |
+          npm run prisma:generate -w server
+          npm run prisma:deploy -w server
+
+      - name: Typecheck, build, and test server (unit, dual-DB contract, API)
+        run: |
+          npm run typecheck -w server
+          npm run build -w server
+          npm run test -w server
+
+      - name: Typecheck, test, and build web app
+        run: |
+          npm run typecheck -w @music-manager/web
+          npm run test -w @music-manager/web
+          npm run build -w @music-manager/web
+
+      - name: Typecheck and test mobile app
+        run: |
+          npm run typecheck -w @music-manager/mobile
+          npm run test -w @music-manager/mobile
