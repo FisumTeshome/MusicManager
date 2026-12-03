@@ -1,0 +1,10 @@
+{
+  "name": "@music-manager/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "echo 'Expo app setup is pending'",
+    "typecheck": "echo 'Expo app setup is pending'",
+    "test": "echo 'Expo app setup is pending'"
+  }
+}

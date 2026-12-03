@@ -1,0 +1,11 @@
+{
+  "name": "@music-manager/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'Web migration is pending the monorepo setup phase'",
+    "build": "echo 'Web migration is pending'",
+    "typecheck": "echo 'Web migration is pending'",
+    "test": "echo 'Web migration is pending'"
+  }
+}

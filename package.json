@@ -1,5 +1,21 @@
 {
-  "dependencies": {
+  "name": "music-manager",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web",
+    "mobile",
+    "packages/shared",
+    "client"
+  ],
+  "scripts": {
+    "shared:build": "npm run build -w @music-manager/shared",
+    "shared:test": "npm run test -w @music-manager/shared",
+    "shared:typecheck": "npm run typecheck -w @music-manager/shared",
+    "check": "npm run shared:typecheck && npm run shared:test"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
     "gh-pages": "^6.2.0"
   }
 }
