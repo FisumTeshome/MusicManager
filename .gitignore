@@ -10,6 +10,8 @@ build/
 .vercel/
 server/uploads/
 .expo/
+mobile/android/
+mobile/ios/
 playwright-report/
 test-results/
 *.keystore

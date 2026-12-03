@@ -9,6 +9,7 @@
     "start:tunnel": "expo start --go --tunnel --clear",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "eas-build-post-install": "npm run shared:build --prefix ..",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "vitest run"
