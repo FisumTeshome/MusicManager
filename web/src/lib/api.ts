@@ -1,4 +1,7 @@
 import { createApiClient } from "@music-manager/shared";
+import { API_BASE_URL } from "./config";
+
+export { API_BASE_URL };
 
 let currentAccessToken: string | null = null;
 let refreshHandler: (() => Promise<boolean>) | null = null;
@@ -15,10 +18,6 @@ export function setApiRefreshHandler(handler: (() => Promise<boolean>) | null): 
 export function setApiSlowRequestHandler(handler: ((isSlow: boolean) => void) | null): void {
   slowChangeHandler = handler;
 }
-
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
 
 export const api = createApiClient({
   baseUrl: API_BASE_URL,

@@ -1,6 +1,9 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
 import { createApiClient } from "@music-manager/shared";
+import { MOBILE_API_URL } from "./config";
+
+export { MOBILE_API_URL };
 
 export const REFRESH_TOKEN_STORE_KEY = "mm_refresh_token_v1";
 
@@ -39,10 +42,6 @@ export async function saveStoredRefreshToken(token: string | null): Promise<void
     // Ignore secure store errors in non-native environments
   }
 }
-
-export const MOBILE_API_URL = (
-  process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
 
 export const mobileApi = createApiClient({
   baseUrl: MOBILE_API_URL,

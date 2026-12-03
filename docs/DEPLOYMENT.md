@@ -29,8 +29,8 @@ Alternative S3-compatible storage options (identical `STORAGE_PROVIDER=s3` env v
 ## Step 1: Provision PostgreSQL on Neon
 
 1. Create a free project at [neon.tech](https://neon.tech) and select PostgreSQL 16.
-2. Copy the pooled connection string (`DATABASE_URL`), ensuring `?sslmode=require` is included.
-3. Run the production schema migration from your local machine (or CI):
+2. In Neon's **Connect** dialog, copy the **Direct (non-pooled)** PostgreSQL connection string (`DATABASE_URL`, ensuring `?sslmode=require` is included). Using the direct connection string avoids PgBouncer advisory-lock issues during `prisma migrate deploy` while still handling all connections from a single Render web service cleanly.
+3. Run the production schema migration from your local machine (optional — Render's Docker entrypoint also runs `prisma migrate deploy` automatically on every boot):
 
 ```bash
 DATABASE_URL="postgresql://<user>:<pass>@<neon-host>/neondb?sslmode=require" \
@@ -149,17 +149,25 @@ The Dockerfile entrypoint automatically runs `npx prisma migrate deploy` before 
    npm install -g eas-cli
    eas login
    ```
-2. Update `mobile/eas.json` (`preview.env.EXPO_PUBLIC_API_URL`) with your Render API URL.
+2. Configure `EXPO_PUBLIC_API_URL` per environment in **EAS Environment Variables** (never hardcoded in `eas.json` or source files):
+   ```bash
+   cd mobile
+   eas env:create --name EXPO_PUBLIC_API_URL --value "https://<your-render-service>.onrender.com" --environment preview --visibility plaintext
+   eas env:create --name EXPO_PUBLIC_API_URL --value "https://<your-render-service>.onrender.com" --environment production --visibility plaintext
+   ```
+   *(Alternatively, set `EXPO_PUBLIC_API_URL` in the Expo Dashboard under **Project → Environment variables** for both `preview` and `production`.)*
 3. Build an installable Android preview APK:
    ```bash
    cd mobile
    eas build --platform android --profile preview
    ```
-4. For instant local testing in **Expo Go SDK 54**:
+4. For local development in **Expo Go SDK 54**, put your LAN IP in `mobile/.env` (gitignored, copied from `mobile/.env.example`):
+   ```env
+   EXPO_PUBLIC_API_URL=http://<YOUR_LAN_IP>:5000
+   ```
+   Then run:
    ```bash
-   EXPO_PUBLIC_API_URL="http://<YOUR_LAN_IP>:5000" \
-   REACT_NATIVE_PACKAGER_HOSTNAME="<YOUR_LAN_IP>" \
-   npm run mobile:start:go
+   REACT_NATIVE_PACKAGER_HOSTNAME="<YOUR_LAN_IP>" npm run mobile:start:go
    ```
 
 Never commit Android `.keystore`/`.jks` files or iOS `.p12`/`.mobileprovision` credentials to git (already excluded in `.gitignore`).

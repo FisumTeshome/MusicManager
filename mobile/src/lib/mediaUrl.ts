@@ -1,16 +1,16 @@
-const API_ORIGIN = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+import { MOBILE_API_URL } from "./config";
 
 /**
- * Rewrites localhost / 127.0.0.1 media URLs (e.g. from local seed runs) to the
- * configured EXPO_PUBLIC_API_URL so physical phones on LAN can stream audio & covers.
+ * Rewrites localhost / 127.0.0.1 media URLs (e.g. from local seed runs) and relative
+ * `/api/...` paths to the configured EXPO_PUBLIC_API_URL so phones can stream audio & covers.
  */
 export function resolveMobileMediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(url)) {
-    return url.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, API_ORIGIN);
+    return url.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, MOBILE_API_URL);
   }
   if (url.startsWith("/")) {
-    return `${API_ORIGIN}${url}`;
+    return `${MOBILE_API_URL}${url}`;
   }
   return url;
 }

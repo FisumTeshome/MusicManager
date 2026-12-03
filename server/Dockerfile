@@ -11,12 +11,13 @@ COPY web/package.json ./web/
 COPY mobile/package.json ./mobile/
 COPY client/package.json ./client/
 
-RUN npm ci --workspace=@music-manager/shared --workspace=server --include-workspace-root
+RUN npm ci --legacy-peer-deps --workspace=@music-manager/shared --workspace=server --include-workspace-root
 
 COPY packages/shared ./packages/shared
 COPY server ./server
 
-RUN npm run build -w @music-manager/shared \
+RUN mkdir -p /app/server/node_modules \
+  && npm run build -w @music-manager/shared \
   && npm run prisma:generate -w server \
   && npm run build -w server
 
@@ -44,6 +45,6 @@ WORKDIR /app/server
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:5000/health || exit 1
+  CMD sh -c 'wget -qO- "http://127.0.0.1:${PORT:-5000}/health" || exit 1'
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/index.js"]
+CMD ["sh", "-c", "npx --no-install prisma migrate deploy && node dist/src/index.js"]
