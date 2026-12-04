@@ -5,6 +5,24 @@ import helmet from "helmet";
 import type { Express, RequestHandler } from "express";
 import type { AppConfig } from "../config/env.js";
 
+function isAllowedOrigin(origin: string, allowlist: string[]): boolean {
+  const normalized = origin.replace(/\/+$/, "");
+  for (const entry of allowlist) {
+    if (entry === normalized) {
+      return true;
+    }
+    if (entry.includes("*")) {
+      const escaped = entry
+        .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*/g, "[a-zA-Z0-9-]+");
+      if (new RegExp(`^${escaped}$`).test(normalized)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function applySecurityMiddleware(app: Express, config: AppConfig): void {
   app.set("trust proxy", 1);
 
@@ -24,7 +42,7 @@ export function applySecurityMiddleware(app: Express, config: AppConfig): void {
           callback(null, true);
           return;
         }
-        if (config.corsOrigins.includes(origin)) {
+        if (isAllowedOrigin(origin, config.corsOrigins)) {
           callback(null, true);
           return;
         }
