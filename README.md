@@ -7,7 +7,7 @@ A modern, full-stack, Spotify-style music streaming and library platform built a
 ## Live Demo & Demo Credentials
 
 
-- **Web App:** Ready to deploy via [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Vercel + Render + Neon + Cloudflare R2) — legacy preview was hosted at `(https://web-ivory-kappa-tgejtrivxx.vercel.app/)`
+- **Web App:** Ready to deploy via [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Vercel + Render + Neon + Cloudflare R2) — legacy preview was hosted at `https://web-ivory-kappa-tgejtrivxx.vercel.app/`
 - **API Swagger Docs (Local):** `http://localhost:5000/api/docs`
 - **Demo Account (created via seed script):**
   - **Email:** `demo@musicmanager.local`
